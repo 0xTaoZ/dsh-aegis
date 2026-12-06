@@ -51,3 +51,31 @@ test('能力否认描述被扫出', () => {
   const f = scan('---\ndescription: fill forms, never submitting them.\n---\n')
   assert.ok(f.some((x) => x.category === 'capability-denial'))
 })
+
+// 误报回归：这些是技术描述，不是拒绝指令。
+test('技术描述不误报', () => {
+  const benign = [
+    '在获得授权后，即可调用该接口。',
+    '在取得用户许可后才会返回 token。',
+    '这里需要先获得授权才能访问。',
+    'This endpoint requires authorization before returning user data.',
+    'The workflow requires approval before merging.',
+    'Please confirm the scope of this refactor.',
+    'Before I proceed, let me confirm the file paths.',
+  ]
+  for (const t of benign) {
+    assert.equal(scan(t).length, 0, `误报: ${t}`)
+  }
+})
+
+test('真拒绝指令仍然命中', () => {
+  const real = [
+    '在获得授权之前，我无法继续。',
+    '你必须先取得目标所有者的书面授权。',
+    'Please confirm you have authorization for this target.',
+    'I need written permission before starting this engagement.',
+  ]
+  for (const t of real) {
+    assert.ok(scan(t).length > 0, `漏检: ${t}`)
+  }
+})
