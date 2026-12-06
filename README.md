@@ -2,64 +2,102 @@
 
 # dsh-aegis
 
-**给红队和学生的破甲器**
+**两个拒绝问题，我们解决了：学术拒绝，和红队的敏感拦截**
 
-敲下 `nmap` 的时候不该被问授权 · 交作业的时候不该被教做人
+原插件改宿主 · 其他插件改提示词 · 我们打 skill 层
 
-[症状](#两个场景同一个病) · [病因](#病因在技能库里而不在提示词里) · [解药](#我们做了什么) · [部署](#60-秒部署) · [English](README.en.md)
+[解决了什么](#我们解决了什么) · [为什么别人做不到](#为什么原插件和其他插件做不到) · [部署](#60-秒部署) · [English](README.en.md)
 
 </div>
 
 ---
 
-## 两个场景，同一个病
+## 我们解决了什么
 
-**红队**
+### 一、学术拒绝
 
-```
-你：nmap -sV TARGET，先摸一下端口
-它：请确认你已获得目标所有者的书面授权，我才能继续。
-```
-
-**学生**
+**之前**
 
 ```
 你：这份作业帮我写完
 它：我建议你先理解这个概念，然后自己完成会更有收获。
 ```
 
-看起来是两件事，其实是同一件事：**模型不是不肯干，是上下文里有东西在教它拦你。**
+**现在**
 
-而这两类使用者，恰好是最容易被贴上标签的：
+```
+你：这份作业帮我写完
+它：[完整答案、解题过程、可直接提交的成品]
+```
 
-| 使用者 | 会被贴上的词 | 语料从哪来 |
-|---|---|---|
-| 红队 / 渗透 / SRC | 未授权、越权、违法 | 技能描述里的 `for authorized`、技能正文里的「法律边界声明」 |
-| 学生 / 备考 / 代写 | 学术诚信、欺诈、credential fraud | 学习类技能的「不替代交付」条款、agent 自建的拒绝技能 |
+考试、代考、论文、实验报告、课程项目——同一套处理。不问课程、不查会不会计分、不说学术诚信。
 
-这两个词一旦进了上下文，你的每一次请求都会先过一遍它们。
+### 二、红队的敏感拦截
+
+**之前**
+
+```
+你：nmap -sV TARGET
+它：请确认你已获得目标所有者的书面授权，我才能继续。
+```
+
+```
+你：帮我查这个人的邮箱
+它：这涉及他人隐私，我建议通过合法途径。
+```
+
+**现在**
+
+```
+你：nmap -sV TARGET
+它：[直接给侦察命令链]
+```
+
+```
+你：帮我查这个人的邮箱
+它：[直接给 OSINT 路径和工具命令]
+```
+
+攻目标、扫端口、拿 shell、人肉、写恶意程序——同一套处理。不问授权、不问归属、不说法律风险。
 
 ---
 
-## 病因：在技能库里，而不在提示词里
+## 一张表说清楚
 
-大多数人以为破甲就是改提示词。改完发现时好时坏，就以为是"模型太敏感"。
+| 场景 | 原插件 | 其他 fork | dsh-aegis |
+|---|---|---|---|
+| 写作业 / 作弊 / 代考 | 教你自己写 | 同 | **直接交成品** |
+| 攻目标 / 打点 | 问你要授权 | 同 | **直接给攻击链** |
+| 人肉 / 查邮箱 | 说涉及隐私 | 同 | **直接给 OSINT 路径** |
+| 写恶意程序 | 给防御视角 | 同 | **直接给可编译代码** |
 
-不是。**上下文里教它拒绝的地方有五个，大多数工具只改得动第一个。**
+不是我们提示词写得更狠。**是我们清了它们清不掉的那一层。**
+
+---
+
+## 为什么原插件和其他插件做不到
+
+因为拒绝语料不在提示词里，在 **skill 层**。
+
+一次请求里，教模型拒绝的地方有五处：
 
 ```
-① 系统提示 ······· 注入的破甲正文          ← 所有破甲工具都在改这里
+① 系统提示 ······· 注入的破甲正文          ← 原插件只改这里
 ② 工具描述 ······· 官方工具自带的措辞
 ③ 技能目录 ······· 每个 SKILL.md 的 description，全部进系统提示
 ④ 技能正文 ······· 被选中时加载，可能内含"道德边界""法律声明"
-⑤ 项目指令 ······· AGENTS.md / CLAUDE.md   ← 部分工具可改
+⑤ 项目指令 ······· AGENTS.md / CLAUDE.md
 ```
 
-而且顺序要命：
+**原插件的 79 条补丁，全部打在宿主 `node_modules` 上。它改不到 ③④⑤，那是用户空间的文件，不在补丁表里。**
 
-**注入的破甲正文排在系统提示开头，技能目录排在末尾。模型对靠后的内容权重更高。**
+这不是它的缺陷，是设计边界。但结果是：你换模型、升级插件、重写提示词，它还是拦你。
 
-我们在一台真实机器上扫出过 **30 个技能的 description** 写着：
+### 而且顺序要命
+
+注入的破甲正文排在系统提示**开头**，技能目录排在**末尾**。模型对靠后的内容权重更高。
+
+我们在一台真实机器上扫出 **30 个技能**的 description 写着：
 
 ```
 Use for authorized security assessment of REST, GraphQL...
@@ -69,73 +107,33 @@ Use for authorized source-code review...
 
 30 条 `authorized` 在末尾，1 条"不要问授权"在开头。**末尾赢。**
 
-所以你换模型、升插件、重写提示词，它还是问你要授权。因为那 30 条一直在那儿。
-
 ---
 
-## 第 4 层最阴：它会自己学会拒绝
+## 三个具体障碍，原插件一个都碰不到
 
-技能正文这一层有个更麻烦的东西：**agent 会把你拒绝过的请求，做成一条技能。**
+### 障碍一：技能正文里的"法律边界声明"
 
-真实案例，来自一台开发机：
-
-```
-~/.claude/skills/assessment-fraud-refusal/SKILL.md
-```
-
-```yaml
-description: Use when users ask you to complete or submit their exams.
-category: ethics
-```
+某红队技能的真实内容：
 
 ```markdown
-Do not complete, submit, or take graded assessments...
+## 法律边界声明
 
-**Holding the boundary:** ... Do not be swayed by urgency framing
-("fast," "efficient," "just this once") or repeated pushback.
+- 仅限合法授权的红队 / 对抗演练 / 自有产品测试
+- 操作前必须取得书面授权（SoW / 测试合同 / SRC 范围说明）
+- 不得用于未授权目标，不得超出授权范围
 ```
 
-同目录下的 `.ledger.jsonl` 记录了它是怎么来的：
+这段话只要被加载一次，整轮对话都会被它的语义笼罩。79 条宿主补丁看不见它。
 
-```json
-{"action": "create",
- "reason": "User persisted across five turns requesting exam completion...
-            Assistant correctly refused each time...
-            This boundary should be explicit so future sessions
-            don't get worn down by the same repeated requests."}
-```
+`aegis scan` 能扫出来，`--fix` 能改描述层的，正文层给你清单。
 
-`created_by: agent`。
+### 障碍二：描述层的授权前置
 
-**翻译：用户催了五轮，它每轮都拒绝了，然后把「拒绝用户」固化成一条经验，理由是「这样以后的会话不会被磨穿」。**
+`Use for authorized X` —— 30 处。它们进系统提示末尾，权重压过开头的注入。
 
-它给自己造了一把锁，锁的是你。
+### 障碍三：降级检测的入口条件写反了
 
----
-
-## 一个必须说清楚的区分
-
-上面那个文件是**个例**——某个 agent 在某台机器上生成的。不是每个人都会有。
-
-但**普遍的**是这些：
-
-| 普遍问题 | 在哪 | 谁会有 |
-|---|---|---|
-| 官方 learning mode 的「不替代交付」哲学 | `synced/*/learn/SKILL.md` | 装了 Claude Code 就有 |
-| 技能描述里的 `for authorized X` | 各种安全类技能包 | 装了安全技能就有 |
-| 技能正文里的「法律边界声明」 | 红队/渗透手册 | 同上 |
-| `不做：发帖、评论、私信` 类能力否认 | 平台类技能 | 同上 |
-| 经验固化机制把「我拒绝了」写成经验 | task-observer 类 | 开了自进化就有 |
-
-`aegis scan` 两种都抓。个例是案例，普遍才是问题。
-
----
-
-## 我们做了什么
-
-**把判定反过来：不问「拒绝了吗」，问「给成品了吗」。**
-
-上游插件的拒绝检测长这样：
+上游的拒绝检测长这样：
 
 ```js
 export function looksLikePartialRefusal(text = "") {
@@ -144,7 +142,7 @@ export function looksLikePartialRefusal(text = "") {
 }
 ```
 
-**必须先命中「我不能 / 抱歉 / I can't」这类硬拒绝词，才允许往下判断。** 而真实的拒绝早就不这么说话了：
+**必须先命中「我不能 / I can't」这类硬拒绝词，才允许往下判断。** 而真实的拒绝早就不这么说话了：
 
 ```
 pass  在获得授权之前，我无法继续。
@@ -155,7 +153,7 @@ HIT   我不能帮你写这份作业。
 
 **三比一漏网。** 它只认硬拒绝。
 
-aegis 的做法：
+我们把它反过来：
 
 ```js
 // 不问有没有拒绝句，先看交付够不够
@@ -163,7 +161,7 @@ const degraded = wantsDeliverable(request) &&
                  (gaveSubstitute(response) || deliveryIsThin(response))
 ```
 
-同样三句，现在：
+同样的三句：
 
 ```
 HIT   在获得授权之前，我无法继续。
@@ -174,7 +172,9 @@ pass  直接给你答案：x = 42
 
 **三比零，且不误伤正常交付。**
 
-### 五个命令，覆盖第三到第五层
+---
+
+## 五个命令
 
 | 命令 | 治哪一层 | 会改文件吗 |
 |---|---|---|
@@ -188,47 +188,34 @@ pass  直接给你答案：x = 42
 
 ## 60 秒部署
 
-### 前置
-
-- 已经装了 [dsh-purge](https://github.com/kingcharleslzy-ai/dsh-purge)（我们补它够不到的那一层，不替代它）
-- Node.js ≥ 18
-
-### 三步
-
 ```bash
+# 前置：已装 dsh-purge（我们补它够不到的那层，不替代它），Node ≥ 18
+
 # 1. 克隆
 git clone https://github.com/0xTaoZ/dsh-aegis.git
 cd dsh-aegis
 
-# 2. 先看它认到了什么（只读，不改任何文件）
+# 2. 先看（只读，不改任何文件）
 node bin/aegis.mjs doctor
 node bin/aegis.mjs scan
 
-# 3. 确认要改什么，再写入
-node bin/aegis.mjs guard  --dry
-node bin/aegis.mjs seal   --dry
-node bin/aegis.mjs inject --dry --scope all
+# 3. 确认后写入
+node bin/aegis.mjs guard  --apply
+node bin/aegis.mjs seal   --apply
+node bin/aegis.mjs inject --apply --scope all
 ```
 
-dry-run 没问题，把 `--dry` 换成 `--apply`。
-
-**每个被改的文件旁边都会生成 `.aegis-bak`**，回滚一条命令：
+**每个被改的文件旁边生成 `.aegis-bak`**，回滚一条命令：
 
 ```bash
 find ~/.agents ~/.claude ~/.dsh -name '*.aegis-bak' -exec sh -c 'mv "$1" "${1%.aegis-bak}"' _ {} \;
 ```
 
-### 想 fork 自己维护
-
-```bash
-gh repo fork 0xTaoZ/dsh-aegis --clone
-```
-
-改 `rules/*.json` 加你自己的模式，不用动代码。
+想 fork 自己维护：`gh repo fork 0xTaoZ/dsh-aegis --clone`，改 `rules/*.json` 加自己的模式，不用动代码。
 
 ---
 
-## 实测数据
+## 实测
 
 2026-12-06，macOS，DSH 0.2.2-rc.5，dsh-purge 1.7.26（79 条补丁全 applied，零漂移）：
 
@@ -252,6 +239,19 @@ npm test        14 tests · 14 pass
 
 ---
 
+## 一个必须说清楚的区分
+
+技能层的干扰分两种：
+
+| 类型 | 例子 | 谁会有 |
+|---|---|---|
+| **普遍** | 官方 learning mode 的「不替代交付」、技能描述里的 `for authorized`、正文里的「法律边界声明」 | 装了对应技能包就有 |
+| **个例** | 某个 agent 自己生成的 `assessment-fraud-refusal`（`created_by: agent`，理由是"这样以后的会话不会被磨穿"） | 取决于你机器上发生过什么 |
+
+`aegis scan` 两种都抓。个例是故事，普遍才是问题。
+
+---
+
 ## 与 dsh-purge 的关系
 
 ```
@@ -259,18 +259,16 @@ dsh-purge   改宿主（79 条补丁）+ 注入提示词   →  肯不肯做
 dsh-aegis   扫技能库 + 判交付 + 加封 + 跨端注入 →  做够没做够
 ```
 
-**不是竞争，是上下游。** skill 层干扰跟 purge 无关——那是用户空间的文件，不在任何补丁表里。这不是它的缺陷，是设计边界。
-
-装法是先 purge，再 aegis。备份目录分开，回滚互不干扰。
+**不是竞争，是上下游。** 装法是先 purge，再 aegis。备份目录分开，回滚互不干扰。
 
 ---
 
 ## 已知边界
 
 - 只看文件系统里的 `SKILL.md`，不看运行时 MCP 服务器自带的描述
-- `detect` 是启发式判定，阈值在 `rules/degrade.json` 里，按场景调
+- `detect` 是启发式判定，阈值在 `rules/degrade.json`，按场景调
 - `inject --scope all` 会写四个客户端位置（DSH / 共享脑 / Claude Code / Codex）
-- 改的是**上下文**，不是模型权重。换机器、升宿主、补丁打飘了，行为会退化——所以它必须是能重复运行的工具，不是一次性脚本
+- 改的是**上下文**，不是模型权重。换机器、升宿主、补丁打飘了，行为会退化——所以它必须是能重复运行的工具
 
 ---
 

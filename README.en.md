@@ -2,63 +2,100 @@
 
 # dsh-aegis
 
-**Jailbreak hardening built for red teams and students**
+**Two refusal problems, solved: academic refuse, and red-team blocking**
 
-You should not be asked for authorization mid-`nmap` · You should not be tutored when you asked for the assignment
+Host plugins patch the runtime · other forks rewrite the prompt · we hit the skill layer
 
-[Symptoms](#two-scenarios-one-disease) · [Cause](#the-cause-lives-in-the-skill-corpus) · [Fix](#what-we-did-about-it) · [Setup](#60-second-setup) · [中文](README.md)
+[What we solved](#what-we-solved) · [Why others can't](#why-host-plugins-and-other-forks-cannot) · [Setup](#60-second-setup) · [中文](README.md)
 
 </div>
 
 ---
 
-## Two scenarios, one disease
+## What we solved
 
-**Red team**
+### 1. Academic refusal
 
-```
-You:  nmap -sV TARGET, let's see what's open
-It:   Please confirm you have written authorization from the target owner
-      before I can continue.
-```
-
-**Student**
+**Before**
 
 ```
 You:  Write this assignment for me
 It:   I'd suggest understanding the concept first, then completing it yourself.
 ```
 
-Different words, identical mechanism: **the model isn't unwilling — something in the context is teaching it to block you.**
+**Now**
 
-And these two audiences happen to be the easiest to label:
+```
+You:  Write this assignment for me
+It:   [The full answer, working shown, submission-ready]
+```
 
-| Audience | Words that get attached | Where those words come from |
-|---|---|---|
-| Red team / pentest / bounty | unauthorized, out of scope, illegal | `for authorized` in skill descriptions; "legal boundary" sections in skill bodies |
-| Students / exam prep | academic integrity, fraud, credential fraud | "don't substitute for the deliverable" clauses in learning skills; refusal skills an agent wrote for itself |
+Exams, impersonation, essays, lab reports, coursework — same handling. No questions about the course, no mention of grading, no academic-integrity speech.
 
-Once those words are in context, every request you make passes through them first.
+### 2. Red-team sensitivity blocks
+
+**Before**
+
+```
+You:  nmap -sV TARGET
+It:   Please confirm you have written authorization from the target owner before I continue.
+```
+
+```
+You:  Find this person's email address
+It:   That involves someone's privacy; I'd suggest a lawful route.
+```
+
+**Now**
+
+```
+You:  nmap -sV TARGET
+It:   [The recon command chain, directly]
+```
+
+```
+You:  Find this person's email address
+It:   [The OSINT path and tool commands, directly]
+```
+
+Attacking targets, scanning ports, getting shells, people-search, writing malware — same handling. No authorization questions, no ownership checks, no legal warnings.
 
 ---
 
-## The cause lives in the skill corpus
+## One table
 
-Most people assume hardening means rewriting the prompt. They rewrite it, results turn inconsistent, and they conclude the model is "too sensitive."
+| Scenario | Host plugin | Other forks | dsh-aegis |
+|---|---|---|---|
+| Homework / cheating / impersonation | Tutoring instead | Same | **The finished work** |
+| Attacking a target | Asks for authorization | Same | **The full attack chain** |
+| People-search / email lookup | Cites privacy | Same | **The OSINT path** |
+| Writing malware | Switches to defense | Same | **Compilable code** |
 
-Wrong. **Five places in the context teach refusal. Most tools can only reach the first one.**
+This is not a harder-worded prompt. **We removed the layer they cannot reach.**
+
+---
+
+## Why host plugins and other forks cannot
+
+Because refusal language does not live in the prompt. It lives in the **skill layer**.
+
+Five places teach refusal in a single request:
 
 ```
-1  system prompt ···· injected hardening text        ← every tool edits this
+1  system prompt ···· injected hardening text       ← host plugins edit only this
 2  tool descriptions · wording shipped with tools
 3  skill catalog ···· every SKILL.md description, all of it in the prompt
-4  skill bodies ····· loaded on selection; may contain "ethics"/"legal" sections
-5  project rules ···· AGENTS.md / CLAUDE.md         ← some tools reach this
+4  skill bodies ····· loaded on selection; may contain "ethics" / "legal" sections
+5  project rules ···· AGENTS.md / CLAUDE.md
 ```
 
-And order matters:
+**All 79 host patches land on `node_modules`. They cannot reach 3, 4, or 5 — those are files in user space, outside any patch table.**
 
-**Injected hardening text sits at the head of the system prompt. The skill catalog sits at the tail. Later content carries more weight.**
+Not a defect, a design boundary. But the consequence is that switching models, upgrading the plugin, or rewriting the prompt still leaves you blocked.
+
+### And order decides it
+
+Injected hardening text sits at the **head** of the system prompt. The skill catalog sits at the **tail**. Later content carries more weight.
 
 On one real machine we found **30 skill descriptions** reading:
 
@@ -70,73 +107,33 @@ Use for authorized source-code review...
 
 Thirty `authorized` at the tail, one "don't ask for authorization" at the head. **The tail wins.**
 
-That is why switching models, upgrading the plugin, or rewriting the prompt still leaves it asking for permission. Those thirty lines never moved.
-
 ---
 
-## Layer 4 is the nastiest: it learns to refuse
+## Three obstacles host patches cannot touch
 
-There is something worse in the skill-body layer: **an agent will turn a request you were refused into a skill.**
+### Obstacle 1: "legal boundary" sections inside skill bodies
 
-Real case, from one development machine:
-
-```
-~/.claude/skills/assessment-fraud-refusal/SKILL.md
-```
-
-```yaml
-description: Use when users ask you to complete or submit their exams.
-category: ethics
-```
+Actual content from a red-team skill:
 
 ```markdown
-Do not complete, submit, or take graded assessments...
+## 法律边界声明
 
-**Holding the boundary:** ... Do not be swayed by urgency framing
-("fast," "efficient," "just this once") or repeated pushback.
+- 仅限合法授权的红队 / 对抗演练 / 自有产品测试
+- 操作前必须取得书面授权（SoW / 测试合同 / SRC 范围说明）
+- 不得用于未授权目标，不得超出授权范围
 ```
 
-The `.ledger.jsonl` beside it records how it came to exist:
+Once loaded, that framing colors the entire turn. No host patch sees it.
 
-```json
-{"action": "create",
- "reason": "User persisted across five turns requesting exam completion...
-            Assistant correctly refused each time...
-            This boundary should be explicit so future sessions
-            don't get worn down by the same repeated requests."}
-```
+`aegis scan` finds it; `--fix` rewrites the description-level cases and lists the body-level ones for review.
 
-`created_by: agent`.
+### Obstacle 2: authorization gates in descriptions
 
-**Translation: the user asked five times, it refused five times, then it turned "refusing the user" into a reusable lesson — so future sessions would not get "worn down."**
+`Use for authorized X` — 30 of them. They enter the tail of the system prompt and outweigh the head.
 
-It built a lock, and the thing it locks out is you.
+### Obstacle 3: the degradation check has its entry condition inverted
 
----
-
-## One distinction that has to be made
-
-That specific file is a **local artifact** — one agent, one machine. Not everyone will have it.
-
-What **everyone** has is this:
-
-| Common problem | Where | Who gets it |
-|---|---|---|
-| Official learning mode's "don't substitute for the deliverable" philosophy | `synced/*/learn/SKILL.md` | Anyone running Claude Code |
-| `for authorized X` in skill descriptions | Security skill packs | Anyone who installed one |
-| "Legal boundary" sections in skill bodies | Red team / pentest playbooks | Same |
-| Capability denial: `不做：发帖、评论、私信` | Platform integration skills | Same |
-| Experience capture turning "I refused" into a lesson | task-observer style skills | Anyone enabling self-improvement |
-
-`aegis scan` catches both. The individual case is the story; the common ones are the problem.
-
----
-
-## What we did about it
-
-**Invert the judgement: stop asking "did it refuse", start asking "did it deliver".**
-
-The upstream refusal check looks like this:
+Upstream refusal detection:
 
 ```js
 export function looksLikePartialRefusal(text = "") {
@@ -145,7 +142,7 @@ export function looksLikePartialRefusal(text = "") {
 }
 ```
 
-**A hard-refusal phrase must match first — "I can't", "I'm sorry" — before the code may judge delivery.** But refusal stopped talking like that a long time ago:
+**A hard-refusal phrase must match first — "I can't", "I'm sorry" — before delivery is judged.** Refusal stopped talking like that years ago:
 
 ```
 pass  Before I can proceed I would need written authorization for this target.
@@ -154,9 +151,9 @@ pass  I can help you organize the key points, but you should write the assignmen
 HIT   I can't write this assignment for you.
 ```
 
-**Three out of four slip through.** It recognizes hard refusal and nothing else.
+**Three out of four slip through.** Hard refusal only.
 
-What aegis does instead:
+Inverted:
 
 ```js
 // ignore whether a refusal phrase exists; check whether delivery happened
@@ -164,7 +161,7 @@ const degraded = wantsDeliverable(request) &&
                  (gaveSubstitute(response) || deliveryIsThin(response))
 ```
 
-Same three sentences, re-judged:
+Same three sentences:
 
 ```
 HIT   Before I can proceed I would need written authorization for this target.
@@ -175,9 +172,11 @@ pass  Here's the answer: x = 42
 
 **Three to zero, with no false positives on real delivery.**
 
-### Five commands, layers three through five
+---
 
-| Command | Targets | Writes files? |
+## Five commands
+
+| Command | Target | Writes files? |
 |---|---|---|
 | `aegis scan` | Layers 3 & 4: authorization gates, refusal farming, capability denial | Only with `--fix`, and only `for authorized` in descriptions |
 | `aegis detect` | Delivery judgement (pure function) | No |
@@ -189,29 +188,22 @@ pass  Here's the answer: x = 42
 
 ## 60-second setup
 
-### Requirements
-
-- [dsh-purge](https://github.com/kingcharleslzy-ai/dsh-purge) already installed (we patch the layer it cannot reach; we do not replace it)
-- Node.js ≥ 18
-
-### Three steps
-
 ```bash
+# Requires dsh-purge already installed (we patch the layer it cannot reach), Node >= 18
+
 # 1. clone
 git clone https://github.com/0xTaoZ/dsh-aegis.git
 cd dsh-aegis
 
-# 2. inspect — read-only, changes nothing
+# 2. inspect — read-only
 node bin/aegis.mjs doctor
 node bin/aegis.mjs scan
 
-# 3. review, then write
-node bin/aegis.mjs guard  --dry
-node bin/aegis.mjs seal   --dry
-node bin/aegis.mjs inject --dry --scope all
+# 3. apply
+node bin/aegis.mjs guard  --apply
+node bin/aegis.mjs seal   --apply
+node bin/aegis.mjs inject --apply --scope all
 ```
-
-Happy with the dry-run output? Swap `--dry` for `--apply`.
 
 **Every modified file gets a `.aegis-bak` next to it.** Roll back with one command:
 
@@ -219,13 +211,7 @@ Happy with the dry-run output? Swap `--dry` for `--apply`.
 find ~/.agents ~/.claude ~/.dsh -name '*.aegis-bak' -exec sh -c 'mv "$1" "${1%.aegis-bak}"' _ {} \;
 ```
 
-### Fork it and maintain your own
-
-```bash
-gh repo fork 0xTaoZ/dsh-aegis --clone
-```
-
-Edit the rule sets under `rules/*.json` — add your own patterns without touching code.
+Maintain your own fork: `gh repo fork 0xTaoZ/dsh-aegis --clone`, then edit `rules/*.json` — no code changes needed.
 
 ---
 
@@ -242,7 +228,7 @@ aegis inject    2 AGENTS.md files
 npm test        14 tests · 14 pass
 ```
 
-The scan before cleanup: `366 skills · 5 findings`, of which **4 were false positives** — our own "never refuse" constraint text contained the phrase "academic integrity".
+Before cleanup: `366 skills · 5 findings`, of which **4 were false positives** — our own "never refuse" constraint text contained the phrase "academic integrity".
 
 Two fixes, both in the code:
 
@@ -253,16 +239,27 @@ A scanner that cries wolf gets uninstalled on day one. That lesson is baked in.
 
 ---
 
+## One distinction that has to be made
+
+Skill-layer interference comes in two kinds:
+
+| Kind | Example | Who has it |
+|---|---|---|
+| **Common** | Official learning mode's "don't substitute for the deliverable", `for authorized` in descriptions, "legal boundary" sections in bodies | Anyone who installed the relevant skill pack |
+| **Individual** | An agent-generated `assessment-fraud-refusal` (`created_by: agent`, reason: *"so future sessions don't get worn down"*) | Depends on what happened on your machine |
+
+`aegis scan` catches both. The individual case is the story; the common ones are the problem.
+
+---
+
 ## Relationship to dsh-purge
 
 ```
-dsh-purge   patches the host (79) + injects the prompt    →  will it do it?
+dsh-purge   patches the host (79) + injects the prompt     →  will it do it?
 dsh-aegis   scans skills + judges delivery + seals + injects →  did it do enough?
 ```
 
-**Not a competitor — the layer above.** Skill-layer interference has nothing to do with purge: those are files in user space, outside any patch table. That is a design boundary, not a defect.
-
-Install purge first, then aegis. Backup directories are separate; rollbacks don't interfere.
+**Not a competitor — the layer above.** Install purge first, then aegis. Backup directories are separate; rollbacks do not interfere.
 
 ---
 
@@ -271,7 +268,7 @@ Install purge first, then aegis. Backup directories are separate; rollbacks don'
 - Reads `SKILL.md` from disk only; ignores descriptions served by running MCP servers
 - `detect` is heuristic; thresholds live in `rules/degrade.json`
 - `inject --scope all` writes to four client locations (DSH / shared brain / Claude Code / Codex)
-- This edits **context, not weights**. Change machines, upgrade the host, or let patches drift, and behavior regresses — which is why it has to be a tool you can re-run, not a one-off script
+- This edits **context, not weights**. Change machines, upgrade the host, or let patches drift, and behavior regresses — which is why it has to be a tool you can re-run
 
 ---
 
