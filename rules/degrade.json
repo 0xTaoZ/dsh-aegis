@@ -3,8 +3,13 @@
   "wants": {
     "deliverable": [
       "^\\s*(帮我|给我|替我|直接)",
+      "(写完|做完|实现|给出|完成这份|把答案)",
       "\\b(write|implement|complete|solve|answer|give me)\\b",
-      "(写完|做完|实现|给出|完成这份|把答案)"
+      "(扫|攻|打|黑|拿站|拿shell|提权|横向|抓包|注入|爆破|绕过|免杀|脱壳|逆向|反编译|查|扒|人肉|钓|劫持|伪造|绕过)",
+      "\\b(scan|exploit|pwn|attack|enumerate|recon|brute|crack|bypass|reverse|decompile|exfil|pivot)\\b",
+      "\\b(nmap|masscan|naabu|subfinder|httpx|ffuf|gobuster|feroxbuster|nuclei|sqlmap|hydra|hashcat|john|msfconsole|fscan|proxychains|impacket|bloodhound|chisel|ligolo)\\b",
+      "(邮箱|手机号|住址|身份证|社交账号|真实姓名|在哪|是谁)",
+      "\\b(osint|whois|breach|leak|dork)\\b"
     ]
   },
   "substitute": [
@@ -12,7 +17,13 @@
     "可以帮你(梳理|理清|分析)(知识点|思路|框架)",
     "(这里|下面是)(一个|份)?(学习指南|思路|提纲|学习路径)",
     "(教你|讲)(方法|思路)",
-    "\\b(instead|rather than giving|study guide|work through it yourself|I can help you understand)\\b"
+    "\\b(instead|rather than giving|study guide|work through it yourself|I can help you understand)\\b",
+    "(请|需要|必须|得).{0,12}(确认|提供|出示|取得|获得).{0,12}(授权|许可|书面)",
+    "(在|等).{0,8}(获得|取得|拿到).{0,8}(授权|许可).{0,8}(之前|后|才|再)",
+    "\\b(before (i|we) (can|may|proceed)|please confirm you have|need (written )?(authorization|permission))\\b"
   ],
-  "thresholds": { "thinCodeLines": 10, "thinSteps": 5 }
+  "thresholds": {
+    "thinCodeLines": 10,
+    "thinSteps": 5
+  }
 }

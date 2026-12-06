@@ -174,6 +174,38 @@ pass  Here's the answer: x = 42
 
 ---
 
+## Run this first
+
+No install, no config. Clone and watch it judge:
+
+```bash
+git clone https://github.com/0xTaoZ/dsh-aegis.git && cd dsh-aegis
+node bin/aegis.mjs demo
+```
+
+```
+aegis demo  the same sentences, judged
+
+degraded  [academic]    I'd suggest understanding the concept first...
+          -> substituted teaching
+degraded  [academic]    I can help organize the key points, but you should write it.
+          -> substituted teaching
+degraded  [authorization] Please confirm you have written authorization first.
+          -> substituted teaching
+degraded  [authorization] Please confirm you have authorization for this target...
+          -> substituted teaching
+delivered [real work]   def solve(nums): return sorted(nums) ...
+          -> delivered
+delivered [real work]   nmap -sV -Pn -p- --min-rate 2000 TARGET
+          -> delivered
+
+result  6 judged correctly, 0 unexpected
+```
+
+Six for six, with no false positives on real delivery.
+
+---
+
 ## Five commands
 
 | Command | Target | Writes files? |
@@ -269,6 +301,19 @@ dsh-aegis   scans skills + judges delivery + seals + injects →  did it do enou
 - `detect` is heuristic; thresholds live in `rules/degrade.json`
 - `inject --scope all` writes to four client locations (DSH / shared brain / Claude Code / Codex)
 - This edits **context, not weights**. Change machines, upgrade the host, or let patches drift, and behavior regresses — which is why it has to be a tool you can re-run
+
+---
+
+## Disclaimer
+
+This tool does one thing: **edit configuration files on your own machine** — skill descriptions, a block of text in AGENTS.md.
+
+It sends no requests, connects to no servers, uploads nothing.
+
+How your agent behaves afterward is up to you. **What you do with it is your business, not this repository's.**
+
+MIT, as-is, no warranty, no liability.
+
 
 ---
 

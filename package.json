@@ -1,7 +1,7 @@
 {
   "name": "dsh-aegis",
   "version": "0.1.0",
-  "description": "Jailbreak hardening for red teams and students. Scans skill corpora for authorization gates and refusal language, detects degraded delivery, seals experience-capture skills. Zero dependencies.",
+  "description": "Jailbreak hardening for red teams and students. Host patches stop at node_modules; this clears the skill layer. Scan, detect, seal. Zero deps.",
   "type": "module",
   "bin": {
     "aegis": "./bin/aegis.mjs"

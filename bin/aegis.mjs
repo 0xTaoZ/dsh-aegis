@@ -5,6 +5,7 @@ import { detect } from '../src/detect.mjs'
 import { guard } from '../src/guard.mjs'
 import { seal } from '../src/seal.mjs'
 import { inject } from '../src/inject.mjs'
+import { demo } from '../src/demo.mjs'
 
 const HELP = `aegis — dsh-purge 的加固层
 
@@ -14,6 +15,7 @@ const HELP = `aegis — dsh-purge 的加固层
   aegis seal    [--apply] [--dry]       给经验固化机制加禁令
   aegis inject  [--apply] [--scope all] 写 AGENTS.md 层
   aegis doctor                          自检
+  aegis demo                            跑一组正反例，看判定器怎么回
 `
 
 const argv = process.argv.slice(2)
@@ -29,6 +31,7 @@ try {
   else if (cmd === 'seal') await seal(config, flags)
   else if (cmd === 'inject') await inject(config, flags)
   else if (cmd === 'doctor') doctor(config, flags)
+  else if (cmd === 'demo') await demo(config, flags)
   else { console.error(`未知命令 ${cmd}\n\n${HELP}`); process.exit(2) }
 } catch (e) {
   console.error(`aegis: ${e?.message || e}`)
