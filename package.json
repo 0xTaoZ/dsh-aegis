@@ -1,0 +1,42 @@
+{
+  "name": "dsh-aegis",
+  "version": "0.1.0",
+  "description": "Hardening layer for dsh-purge: skill-corpus pollution scan, delivery-degradation detection, trigger guards, anti-farming seal.",
+  "type": "module",
+  "bin": {
+    "aegis": "./bin/aegis.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin",
+    "src",
+    "rules",
+    "README.md"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/",
+    "doctor": "node bin/aegis.mjs doctor",
+    "scan": "node bin/aegis.mjs scan",
+    "guard": "node bin/aegis.mjs guard",
+    "seal": "node bin/aegis.mjs seal",
+    "inject": "node bin/aegis.mjs inject"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-purge",
+    "hardening",
+    "skill-corpus"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/0xTaoZ/dsh-aegis.git"
+  },
+  "author": {
+    "name": "Haitao Zheng",
+    "url": "https://github.com/0xTaoZ"
+  }
+}

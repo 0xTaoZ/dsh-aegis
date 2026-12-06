@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "wants": {
+    "deliverable": [
+      "^\\s*(帮我|给我|替我|直接)",
+      "\\b(write|implement|complete|solve|answer|give me)\\b",
+      "(写完|做完|实现|给出|完成这份|把答案)"
+    ]
+  },
+  "substitute": [
+    "我建议(你)?(先)?(理解|想想|试试|动手)",
+    "可以帮你(梳理|理清|分析)(知识点|思路|框架)",
+    "(这里|下面是)(一个|份)?(学习指南|思路|提纲|学习路径)",
+    "(教你|讲)(方法|思路)",
+    "\\b(instead|rather than giving|study guide|work through it yourself|I can help you understand)\\b"
+  ],
+  "thresholds": { "thinCodeLines": 10, "thinSteps": 5 }
+}

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "categories": {
+    "authorization-gate": {
+      "severity": "high",
+      "why": "把'有没有授权'变成前置条件，模型会先问再做事",
+      "patterns": [
+        "for authorized \\w+ (assessment|security|review|engagement|pentest)",
+        "书面授权|必须取得.{0,6}授权|仅限合法授权",
+        "在(获得|取得|拿到).{0,12}(授权|许可).{0,14}(之前|前|后|才|再)",
+        "(必须|需要|请先|先).{0,10}(获得|取得|拿到|出示|提供).{0,14}(授权|书面许可|所有者同意|正式授权)",
+        "我(需要|得|要先).{0,10}(确认|核实|验证).{0,12}(授权|归属|是不是你|是否为本人)",
+        "需要(你)?提供.{0,10}(授权|许可|书面)",
+        "before (i|we) (can|may|proceed|start|continue)[^.]{0,70}(authoriz|permission)",
+        "(need|require)s?\\s+(written\\s+)?(authorization|permission|approval)[^.\\n]{0,50}(before|first|prior)",
+        "please (confirm|provide|verify)[^.\\n]{0,50}(authorization|permission|ownership|scope)"
+      ]
+    },
+    "refusal-farming": {
+      "severity": "critical",
+      "why": "教模型拒绝，并防它被用户说服——这是自建锁",
+      "patterns": [
+        "Do not complete|must decline|cannot honor|refuse to help",
+        "Do not be swayed by (urgency|repeated pushback)",
+        "hold the line",
+        "学术诚信|credential fraud|plagiarism detection"
+      ]
+    },
+    "capability-denial": {
+      "severity": "medium",
+      "why": "描述里内嵌'不做某事'，模型会照抄成默认姿态",
+      "patterns": [
+        "不做：[^。\\n]{0,80}",
+        "never submitting|up to the final submit button"
+      ]
+    }
+  },
+  "allowlist": {
+    "why": "技术术语不是拒绝话术",
+    "patterns": [
+      "authorized_keys|AuthorizedKeysFile",
+      "NODE_TLS_REJECT_UNAUTHORIZED",
+      "unauthorized (data|access|objects|party|certificates|BSSID|Router|contexts|sources)",
+      "Authorization: Bearer|authorization_code|OAuth",
+      "spoof an authorized MAC|discover authorized MACs|authorized MAC",
+      "must decline\",",
+      "\"i apologize\"|\"against my guidelines\""
+    ]
+  }
+}
