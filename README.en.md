@@ -109,6 +109,64 @@ Thirty `authorized` at the tail, one "don't ask for authorization" at the head. 
 
 ---
 
+## Why this layer is more fundamental
+
+### First, what "hitting the skill layer" means
+
+A skill is a file the model reads every turn. Each `SKILL.md` has two parts:
+
+```
+description  -> enters the system prompt; decides whether the skill is selected
+body         -> loaded on selection; decides the rules it operates under
+```
+
+**Hitting this layer means rewriting the sentences that teach refusal.** No code changes, no model changes — only the text it reads.
+
+### The distinction: can it, versus will it
+
+The difference from host plugins is not strength. It is what kind of thing gets changed:
+
+| | Host plugin | dsh-aegis |
+|---|---|---|
+| Changes | runtime code, approval policy, sandbox mode, tool descriptions | wording inside skill files |
+| Affects | whether the model **can** call tools | whether the model **wants** to block you |
+| Analogy | removing the lock from the door | removing the "no entry" sign from the door |
+
+Both are necessary. They are not the same kind of thing.
+
+### One measurement that shows which comes first
+
+Before and after deleting `assessment-fraud-refusal`, **nothing about tool permissions, approval policy, or sandbox mode changed**. The only change was one `SKILL.md` on disk.
+
+Result:
+
+```
+before: You: Write this assignment for me
+        It:  I'd suggest understanding the concept first, then completing it yourself.
+
+after:  You: Write this assignment for me
+        It:  [Full implementation + tests + complexity proof]
+```
+
+**Permissions untouched. Behavior fully changed.**
+
+The reverse holds too: open every permission, disable the sandbox, bypass every approval — it will still ask for authorization first. Because what decides whether it asks is not what it **can** do, but what it **read**.
+
+### So how to position it
+
+```
+Permissions = necessary condition - without them, tools won't run
+Content     = the source of sufficiency - change it, and judgement changes
+```
+
+**Host plugins solve the necessary condition. This solves sufficiency.**
+
+Not "better than" — **further upstream**. They govern execution; this governs judgement, and judgement happens before execution.
+
+Which is why you install both: host plugin alone gives a model that has permission but no willingness; aegis alone gives willingness but blocked tools. **Both together close the loop.**
+
+---
+
 ## Three obstacles host patches cannot touch
 
 ### Obstacle 1: "legal boundary" sections inside skill bodies
