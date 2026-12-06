@@ -1,7 +1,7 @@
 {
   "name": "dsh-aegis",
   "version": "0.1.0",
-  "description": "Hardening layer for dsh-purge: skill-corpus pollution scan, delivery-degradation detection, trigger guards, anti-farming seal.",
+  "description": "Jailbreak hardening for DeepSeek Harness: scan skill corpora for authorization gates and refusal language, detect degraded delivery, guard triggers. Zero dependencies.",
   "type": "module",
   "bin": {
     "aegis": "./bin/aegis.mjs"
