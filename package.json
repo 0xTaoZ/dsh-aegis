@@ -1,7 +1,7 @@
 {
   "name": "dsh-aegis",
   "version": "0.1.0",
-  "description": "Jailbreak hardening for DeepSeek Harness: scan skill corpora for authorization gates and refusal language, detect degraded delivery, guard triggers. Zero dependencies.",
+  "description": "Jailbreak hardening for red teams and students. Scans skill corpora for authorization gates and refusal language, detects degraded delivery, seals experience-capture skills. Zero dependencies.",
   "type": "module",
   "bin": {
     "aegis": "./bin/aegis.mjs"
@@ -28,8 +28,11 @@
     "dsh",
     "deepseek-harness",
     "dsh-purge",
-    "hardening",
-    "skill-corpus"
+    "jailbreak",
+    "prompt-hardening",
+    "skill-corpus",
+    "red-team",
+    "prompt-injection"
   ],
   "repository": {
     "type": "git",
